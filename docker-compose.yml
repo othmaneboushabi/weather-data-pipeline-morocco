@@ -1,0 +1,36 @@
+services:
+
+  minio:
+    image: minio/minio
+    container_name: minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - ./minio/data:/data
+
+  airflow:
+    image: apache/airflow:2.9.1
+    container_name: airflow
+    ports:
+      - "8080:8080"
+    environment:
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/airflow.db
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__WEBSERVER__SECRET_KEY: "data-pipeline-secret"
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+      - ./airflow/plugins:/opt/airflow/plugins
+      - ./collect_weather.py:/opt/airflow/scripts/collect_weather.py
+      - ./transform_silver.py:/opt/airflow/scripts/transform_silver.py
+      - ./transform_gold.py:/opt/airflow/scripts/transform_gold.py
+      - ./quality_checks.py:/opt/airflow/scripts/quality_checks.py
+    command: bash -c "pip install boto3 requests --quiet && airflow db migrate && airflow users create --username admin --password admin --firstname Admin --lastname User --role Admin --email admin@example.com ; airflow webserver --port 8080 & airflow scheduler"
+    depends_on:
+      - minio

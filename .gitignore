@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+*.pyc
+minio/data/
+airflow/logs/
+*.zip
+mc.exe
+abctl.exe
+powerbi_data/
